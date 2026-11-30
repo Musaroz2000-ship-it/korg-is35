@@ -132,6 +132,27 @@
   .gloss{margin-top:10px; padding:9px 11px; border-left:3px solid var(--accent); background:rgba(245,166,35,.08); border-radius:8px; font-size:13px; color:var(--muted); line-height:1.5}
   .newdlg{margin:14px auto 0; width:max-content; color:var(--muted); font-size:13px; cursor:pointer; border:1px solid var(--line); border-radius:999px; padding:7px 14px}
   .newdlg:active{color:var(--accent); border-color:var(--accent)}
+
+  /* ==== MIDI · USB ==== */
+  .mi-lab{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+  .mi-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  @media(min-width:720px){.mi-grid{grid-template-columns:1fr 1fr 1fr}}
+  .mi-stat{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+  .mi-dot{width:10px;height:10px;border-radius:50%;background:#4a4f58;flex:none}
+  .mi-dot.on{background:#35c46a;box-shadow:0 0 6px #35c46a}
+  select.mi-sel,textarea.mi-sel,input.mi-sel{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px}
+  .mi-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  .mi-btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+  .mi-btn:active{border-color:var(--accent);color:var(--accent)}
+  .mi-item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;margin:4px 0;flex-wrap:wrap}
+  .mi-item b{color:var(--accent)}
+  .mi-item span{flex:1;min-width:120px}
+  .mi-log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:8px;height:170px;overflow:auto;white-space:pre-wrap}
+  .piano{position:relative;height:120px;margin:8px 0;user-select:none;-webkit-user-select:none;touch-action:none}
+  .wk{position:absolute;top:0;bottom:0;background:#f4f1e8;border:1px solid #999;border-radius:0 0 4px 4px;cursor:pointer}
+  .wk.on{background:var(--accent)}
+  .bk{position:absolute;top:0;height:62%;background:#14161a;border:1px solid #000;border-radius:0 0 3px 3px;cursor:pointer;z-index:2}
+  .bk.on{background:var(--accent2)}
 </style>
 </head>
 <body>
@@ -148,6 +169,7 @@
   <button data-v="dict">Словарь</button>
   <button data-v="ref">Звуки · Стили</button>
   <button data-v="disk">Дискета</button>
+  <button data-v="midi">MIDI · USB</button>
   <button data-v="info">О синте</button>
   <button data-v="ai">ИИ</button>
 </nav>
@@ -317,6 +339,59 @@
       <li><a href="https://www.korg.com/us/support/download/product/1/280/">Страница загрузок Korg iS35</a> — User's Guide PDF (19.7 МБ), FAQ, Factory Preload Data ZIP.</li>
       <li><a href="https://www.manualslib.com/manual/721616/Korg-Is35.html">Полный мануал онлайн (249 стр.)</a> — ManualsLib.</li>
     </ul>
+  </div>
+</section>
+
+<!-- ===================== MIDI · USB ===================== -->
+<section class="view" id="v-midi">
+  <p class="lead">Подключи USB-MIDI кабель (renkforce USB A + C MIDI Cable) к телефону или ПК и к синтезатору — и работай с iS35 отсюда: играй с экрана, переключай тембры, веди свой список стилей.</p>
+  <div class="card">
+    <h3>1. Подключение</h3>
+    <div class="mi-stat"><span class="mi-dot" id="midiDot"></span><span id="midiMsg">Не подключено</span></div>
+    <button class="mi-btn" id="midiConnect" type="button">🔌 Подключить MIDI</button>
+    <div class="mi-grid" style="margin-top:10px">
+      <div><label class="mi-lab">Вход (синтезатор → приложение)</label><select id="midiIn" class="mi-sel" style="width:100%"></select></div>
+      <div><label class="mi-lab">Выход (приложение → синтезатор)</label><select id="midiOut" class="mi-sel" style="width:100%"></select></div>
+      <div><label class="mi-lab">MIDI-канал</label><select id="midiCh" class="mi-sel" style="width:100%"><option value="1">Канал 1 (основной)</option><option value="2">Канал 2</option><option value="3">Канал 3</option><option value="4">Канал 4</option><option value="5">Канал 5</option><option value="6">Канал 6</option><option value="7">Канал 7</option><option value="8">Канал 8</option><option value="9">Канал 9</option><option value="10">Канал 10</option><option value="11">Канал 11</option><option value="12">Канал 12</option><option value="13">Канал 13</option><option value="14">Канал 14</option><option value="15">Канал 15</option><option value="16">Канал 16</option></select></div>
+    </div>
+    <div class="warn" style="margin-top:10px">Штекер кабеля с надписью <b>MIDI IN</b> вставь в гнездо <b>MIDI OUT</b> синтезатора, а штекер <b>MIDI OUT</b> кабеля — в гнездо <b>MIDI IN</b> синтезатора. Названия на кабеле «перевёрнуты», это нормально.</div>
+    <div class="card" style="margin-top:10px"><p style="font-size:13px;color:var(--muted);margin:0">Web MIDI поддерживают Chrome, Edge и Opera (ПК и Android), а также Safari от версии 16.4. В Firefox не работает. Если кабель не появился в списке — вытащи и вставь его снова, затем нажми «Подключить MIDI».</p></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>2. Клавиатура на экране</h3>
+    <p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Тапни по клавише — нота уйдёт в синтезатор. Ноты, сыгранные на самом iS35, подсвечиваются здесь же. Диапазон: C3–B5.</p>
+    <div class="piano" id="vk"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>3. Тембры и банк</h3>
+    <div class="mi-row">
+      <select id="pcBank" class="mi-sel" style="flex:1;min-width:180px"><option value="-1">Без банка (только Program Change)</option><option value="0">Банк A (CC#0 = 0)</option><option value="1">Банк B (CC#0 = 1)</option><option value="2">Банк C (CC#0 = 2)</option><option value="3">Банк D (CC#0 = 3)</option><option value="4">Банк E (CC#0 = 4)</option><option value="5">Банк F (CC#0 = 5)</option></select>
+      <input id="pcProg" class="mi-sel" style="width:110px" type="number" min="1" max="128" value="1" title="Номер тембра (Program Change)">
+      <button class="mi-btn" id="pcSend" type="button">Отправить</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted)">Тембры iS35: банки A–F по 64 программы (CC#0 = 0…5, Program Change = 1…64). General MIDI: Program Change 1…128 без банка. Если синт не реагирует — проверь MIDI-канал и то, что приём MIDI разрешён в настройках.</p>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>4. Мои стили</h3>
+    <p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Свой список стилей, сохраняется в браузере. Кнопка «▶» отправляет выбор стиля в синтезатор (Bank Select + Program Change на выбранном канале). Номера и банки стилей iS35 смотри во вкладке «Звуки · Стили».</p>
+    <div class="mi-row">
+      <input id="stName" class="mi-sel" style="flex:1;min-width:140px" placeholder="Название (напр. 8-Beat)">
+      <input id="stTempo" class="mi-sel" style="width:90px" type="number" min="40" max="280" value="120" title="Темп">
+      <input id="stBank" class="mi-sel" style="width:90px" type="number" min="0" max="127" value="0" title="Банк (CC#0)">
+      <input id="stNum" class="mi-sel" style="width:90px" type="number" min="1" max="128" value="1" title="Номер (Program Change)">
+      <button class="mi-btn" id="stAdd" type="button">＋ Добавить</button>
+    </div>
+    <div id="stList" style="margin-top:8px"></div>
+    <div class="mi-row" style="margin-top:10px">
+      <button class="mi-btn" id="stExport" type="button">⇩ Выгрузить в JSON</button>
+      <button class="mi-btn" id="stImport" type="button">⇧ Загрузить из JSON</button>
+    </div>
+    <textarea id="stIO" class="mi-sel" rows="4" style="width:100%;margin-top:8px;font-family:ui-monospace,monospace;font-size:12px" placeholder="JSON со стилями: сюда попадает выгрузка, отсюда читается загрузка"></textarea>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>5. Монитор MIDI</h3>
+    <div class="mi-log" id="midiLog">— пока тихо —</div>
+    <button class="mi-btn" id="midiClear" type="button" style="margin-top:8px">Очистить</button>
   </div>
 </section>
 
@@ -1420,6 +1495,153 @@ document.getElementById("nav").addEventListener("click", e => {
     s.classList.toggle("active", s.id === "v-" + btn.dataset.v));
   window.scrollTo({top: 0});
 });
+
+/* ===================== MIDI · USB ===================== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var MA = null, mIn = null, mOut = null;
+  var NN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function noteName(n){ return NN[n % 12] + (Math.floor(n / 12) - 1); }
+  function chNum(){ var v = +$('midiCh').value; return (v > 0 ? v : 1) - 1; }
+  function mLog(s){
+    var el = $('midiLog');
+    var lines = (s + "\n" + el.textContent).split("\n").slice(0, 150);
+    el.textContent = lines.join("\n");
+  }
+  function mState(ok, msg){ $('midiDot').classList.toggle('on', !!ok); $('midiMsg').textContent = msg; }
+  function mFill(){
+    if (!MA) return;
+    var iv = [], ov = [];
+    MA.inputs.forEach(function(x){ iv.push(x); });
+    MA.outputs.forEach(function(x){ ov.push(x); });
+    var ih = '<option value="">— не выбран —</option>';
+    iv.forEach(function(x){ ih += '<option value="' + x.id + '">' + x.name + '</option>'; });
+    var oh = '<option value="">— не выбран —</option>';
+    ov.forEach(function(x){ oh += '<option value="' + x.id + '">' + x.name + '</option>'; });
+    $('midiIn').innerHTML = ih; $('midiOut').innerHTML = oh;
+    var si = localStorage.getItem('is35_midi_in'), so = localStorage.getItem('is35_midi_out');
+    if (si && iv.some(function(x){ return x.id === si; })) $('midiIn').value = si;
+    if (so && ov.some(function(x){ return x.id === so; })) $('midiOut').value = so;
+    mBind();
+  }
+  function mBind(){
+    if (mIn) mIn.onmidimessage = null;
+    var idI = $('midiIn').value, idO = $('midiOut').value;
+    mIn = null; mOut = null;
+    MA.inputs.forEach(function(x){ if (x.id === idI) mIn = x; });
+    MA.outputs.forEach(function(x){ if (x.id === idO) mOut = x; });
+    localStorage.setItem('is35_midi_in', idI);
+    localStorage.setItem('is35_midi_out', idO);
+    if (mIn) mIn.onmidimessage = onMsg;
+  }
+  function onMsg(e){
+    var d = e.data, st = d[0], cmd = st & 0xf0, ch = (st & 0x0f) + 1;
+    if (cmd === 0x90 && d[2] > 0){ key(+d[1], true); mLog('IN  Note On  ch' + ch + ' ' + noteName(d[1]) + ' vel' + d[2]); }
+    else if (cmd === 0x80 || (cmd === 0x90 && d[2] === 0)){ key(+d[1], false); mLog('IN  Note Off ch' + ch + ' ' + noteName(d[1])); }
+    else if (cmd === 0xB0){ mLog('IN  CC' + d[1] + '=' + d[2] + ' ch' + ch); }
+    else if (cmd === 0xC0){ mLog('IN  Program №' + (d[1] + 1) + ' ch' + ch); }
+    else if (cmd === 0xFE || cmd === 0xF8){ return; }
+    else { var h = []; d.forEach(function(x){ h.push(x.toString(16)); }); mLog('IN  ' + h.join(' ')); }
+  }
+  function mSend(bytes, label){
+    if (!mOut){ mLog('ОШИБКА: выбери MIDI-выход в разделе «Подключение»'); return; }
+    mOut.send(bytes);
+    mLog('OUT ' + (label || '') + ' [' + bytes.join(' ') + ']');
+  }
+  /* виртуальная клавиатура C3(48) .. B5(83) */
+  var LO = 48, HI = 83;
+  function renderVk(){
+    var w = $('vk'); w.innerHTML = '';
+    var total = 0, n;
+    for (n = LO; n <= HI; n++){ if ([1,3,6,8,10].indexOf(n % 12) < 0) total++; }
+    var W = 100 / total, wi = 0;
+    for (n = LO; n <= HI; n++){
+      var black = [1,3,6,8,10].indexOf(n % 12) >= 0;
+      var d = document.createElement('div');
+      d.dataset.n = n;
+      if (!black){ d.className = 'wk'; d.style.left = (wi * W) + '%'; d.style.width = W + '%'; wi++; }
+      else { d.className = 'bk'; d.style.left = ((wi * W) - (W * 0.3)) + '%'; d.style.width = (W * 0.6) + '%'; }
+      w.appendChild(d);
+    }
+  }
+  function key(n, on){
+    var el = $('vk').querySelector('[data-n="' + n + '"]');
+    if (el) el.classList.toggle('on', on);
+  }
+  var pressed = {};
+  $('vk').addEventListener('pointerdown', function(e){
+    var t = e.target.closest('.wk,.bk'); if (!t) return;
+    var n = +t.dataset.n;
+    pressed[e.pointerId] = n;
+    mSend([0x90 | chNum(), n, 100], 'клав. ' + noteName(n));
+    e.preventDefault();
+  });
+  function vkUp(e){
+    var n = pressed[e.pointerId];
+    if (n != null){ delete pressed[e.pointerId]; mSend([0x80 | chNum(), n, 0], 'клав. ' + noteName(n)); }
+  }
+  window.addEventListener('pointerup', vkUp);
+  window.addEventListener('pointercancel', vkUp);
+  /* тембры */
+  $('pcSend').addEventListener('click', function(){
+    var bank = +$('pcBank').value, pc = (+$('pcProg').value || 1) - 1, ch = chNum();
+    if (bank >= 0) mSend([0xB0 | ch, 0, bank], 'Bank ' + 'ABCDEF'.charAt(bank));
+    mSend([0xC0 | ch, pc], 'Program №' + (pc + 1));
+  });
+  /* стили */
+  function stLoad(){ try { var v = JSON.parse(localStorage.getItem('is35_styles') || '[]'); return Array.isArray(v) ? v : []; } catch (err) { return []; } }
+  function stSave(l){ localStorage.setItem('is35_styles', JSON.stringify(l)); }
+  function stRender(){
+    var l = stLoad(), el = $('stList'); el.innerHTML = '';
+    if (!l.length){ el.innerHTML = '<p style="font-size:13px;color:var(--muted);margin:4px 0">Список пуст — добавь первый стиль выше.</p>'; return; }
+    l.forEach(function(s, i){
+      var row = document.createElement('div'); row.className = 'mi-item';
+      var txt = document.createElement('span');
+      txt.innerHTML = '<b>' + s.name + '</b> · темп ' + s.tempo + ' · банк ' + s.bank + ' · №' + s.num;
+      var b1 = document.createElement('button'); b1.className = 'mi-btn'; b1.type = 'button'; b1.textContent = '▶ Синт';
+      b1.onclick = function(){
+        var ch = chNum();
+        mSend([0xB0 | ch, 0, s.bank], 'Стиль «' + s.name + '» банк ' + s.bank);
+        mSend([0xC0 | ch, s.num - 1], 'Стиль «' + s.name + '» №' + s.num);
+      };
+      var b2 = document.createElement('button'); b2.className = 'mi-btn'; b2.type = 'button'; b2.textContent = '✕';
+      b2.onclick = function(){ var l2 = stLoad(); l2.splice(i, 1); stSave(l2); stRender(); };
+      row.appendChild(txt); row.appendChild(b1); row.appendChild(b2);
+      el.appendChild(row);
+    });
+  }
+  $('stAdd').addEventListener('click', function(){
+    var name = ($('stName').value || '').trim();
+    if (!name){ $('stName').focus(); return; }
+    var l = stLoad();
+    l.push({ name: name, tempo: +$('stTempo').value || 120, bank: +$('stBank').value || 0, num: +$('stNum').value || 1 });
+    stSave(l); $('stName').value = ''; stRender();
+  });
+  $('stExport').addEventListener('click', function(){ $('stIO').value = JSON.stringify(stLoad(), null, 1); });
+  $('stImport').addEventListener('click', function(){
+    try {
+      var l = JSON.parse($('stIO').value);
+      if (!Array.isArray(l)) throw new Error('bad');
+      stSave(l); stRender(); mLog('Импортировано стилей: ' + l.length);
+    } catch (err) { mLog('ОШИБКА: в поле ниже должен быть JSON-массив со стилями'); }
+  });
+  $('midiClear').addEventListener('click', function(){ $('midiLog').textContent = '— пока тихо —'; });
+  $('midiIn').addEventListener('change', mBind);
+  $('midiOut').addEventListener('change', mBind);
+  $('midiConnect').addEventListener('click', function(){
+    if (!navigator.requestMIDIAccess){ mState(false, 'Этот браузер не поддерживает Web MIDI. Нужен Chrome, Edge, Opera или Safari 16.4+.'); return; }
+    navigator.requestMIDIAccess({ sysex: true }).then(function(acc){
+      MA = acc;
+      acc.onstatechange = function(){ mFill(); };
+      mFill();
+      var ni = acc.inputs.size, no = acc.outputs.size;
+      if (ni || no) mState(true, 'Подключено: входов ' + ni + ', выходов ' + no);
+      else mState(false, 'Кабель не найден. Вставь USB-кабель и нажми ещё раз.');
+    }, function(err){ mState(false, 'Доступ к MIDI не получен: ' + err.message); });
+  });
+  renderVk(); stRender();
+})();
+/* ===================== /MIDI · USB ===================== */
 </script>
 </body>
 </html>
