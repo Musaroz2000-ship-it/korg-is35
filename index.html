@@ -393,6 +393,26 @@
     <div class="mi-log" id="midiLog">— пока тихо —</div>
     <button class="mi-btn" id="midiClear" type="button" style="margin-top:8px">Очистить</button>
   </div>
+  <div class="card" style="margin-top:12px">
+    <h3>6. Проигрыватель MIDI-файлов</h3>
+    <p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Загрузи свой файл (.mid или .midi) — он будет сыгран на синтезаторе его родными тембрами, а по галочке ещё и со звука телефона. Все дорожки идут в синтезатор как живые MIDI-сообщения.</p>
+    <input id="pbFile" class="mi-sel" type="file" accept=".mid,.midi,audio/midi" style="width:100%">
+    <p id="pbInfo" style="font-size:13px;color:var(--muted);margin:6px 0">Файл не загружен</p>
+    <div class="mi-row">
+      <button class="mi-btn" id="pbPlay" type="button">▶ Играть</button>
+      <button class="mi-btn" id="pbStopBtn" type="button">■ Стоп</button>
+      <label class="mi-lab" style="margin:0;display:flex;align-items:center;gap:6px"><input type="checkbox" id="pbLocal" checked> Звук на телефоне</label>
+    </div>
+    <p class="mi-stat" id="pbPos">0:00 / 0:00</p>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>7. Транспорт аккомпанемента</h3>
+    <p style="font-size:13px;color:var(--muted);margin:4px 0 8px">Старт и стоп автоаккомпанемента iS35 по MIDI (Realtime Start/Stop). Выбрать номер стиля — в блоке «Мои стили».</p>
+    <div class="mi-row">
+      <button class="mi-btn" id="trStart" type="button">▶ Старт (FA)</button>
+      <button class="mi-btn" id="trStop" type="button">■ Стоп (FC)</button>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="v-ai">
@@ -1639,6 +1659,109 @@ document.getElementById("nav").addEventListener("click", e => {
       else mState(false, 'Кабель не найден. Вставь USB-кабель и нажми ещё раз.');
     }, function(err){ mState(false, 'Доступ к MIDI не получен: ' + err.message); });
   });
+  /* проигрыватель MIDI-файлов */
+  var SMF = { parsed: null, name: '', dur: 0 };
+  var PB = { playing: false, t0: 0, items: [], idx: 0, timer: null };
+  var AC = null;
+  function smfParse(buf){
+    var d = new DataView(buf), p = 0;
+    function u32(){ var v = d.getUint32(p); p += 4; return v; }
+    function u16(){ var v = d.getUint16(p); p += 2; return v; }
+    function u8(){ return d.getUint8(p++); }
+    function vlq(){ var v = 0, b; do { b = u8(); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; }
+    function str(n){ var s = ''; for (var i = 0; i < n; i++) s += String.fromCharCode(u8()); return s; }
+    if (str(4) !== 'MThd') throw new Error('это не MIDI-файл');
+    u32(); u16(); var ntr = u16(), div = u16();
+    if (div & 0x8000) throw new Error('SMPTE-тайминг не поддерживается');
+    var evs = [];
+    for (var t = 0; t < ntr; t++){
+      if (str(4) !== 'MTrk') break;
+      var len = u32(), end = p + len, tick = 0, run = 0;
+      while (p < end){
+        tick += vlq();
+        var st = u8();
+        if (st < 0x80){ p--; st = run; }
+        else if (st < 0xF0){ run = st; }
+        var cmd = st & 0xf0;
+        if (st === 0xFF){ var mt = u8(), ml = vlq(); if (mt === 0x51 && ml === 3){ var us = (u8() << 16) | (u8() << 8) | u8(); evs.push({ tick: tick, tempo: us }); } else p += ml; }
+        else if (st === 0xF0 || st === 0xF7){ var sl = vlq(); p += sl; }
+        else if (cmd === 0xC0 || cmd === 0xD0){ evs.push({ tick: tick, data: [st, u8()] }); }
+        else { var a1 = u8(), a2 = u8(); evs.push({ tick: tick, data: [st, a1, a2] }); }
+      }
+      p = end;
+    }
+    evs.sort(function(a, b){ return a.tick - b.tick; });
+    return { events: evs, div: div };
+  }
+  function pbPrepare(){
+    if (!SMF.parsed) return;
+    var div = SMF.parsed.div, us = 500000, sec = 0, prev = 0, items = [];
+    SMF.parsed.events.forEach(function(ev){
+      sec += ((ev.tick - prev) * us) / (div * 1000000); prev = ev.tick;
+      if (ev.tempo){ us = ev.tempo; return; }
+      items.push({ sec: sec, data: ev.data });
+    });
+    PB.items = items;
+    SMF.dur = items.length ? items[items.length - 1].sec : 0;
+  }
+  function fmtT(s){ return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
+  function pbPlay(){
+    if (!SMF.parsed){ mLog('Сначала загрузи MIDI-файл'); return; }
+    if (!mOut){ mLog('ОШИБКА: выбери MIDI-выход в разделе «Подключение»'); return; }
+    pbStop(true);
+    pbPrepare();
+    PB.playing = true; PB.idx = 0; PB.t0 = Date.now();
+    PB.timer = setInterval(pbTick, 25);
+    mLog('▶ Играю «' + SMF.name + '»: ' + PB.items.length + ' событий, ' + Math.round(SMF.dur) + ' сек');
+  }
+  function pbTick(){
+    if (!PB.playing) return;
+    var t = (Date.now() - PB.t0) / 1000;
+    while (PB.idx < PB.items.length && PB.items[PB.idx].sec <= t){
+      var it = PB.items[PB.idx++];
+      mOut.send(it.data);
+      if ((it.data[0] & 0xf0) === 0x90) localNote(it.data[1], it.data[2]);
+    }
+    $('pbPos').textContent = fmtT(t) + ' / ' + fmtT(SMF.dur);
+    if (PB.idx >= PB.items.length && t > SMF.dur + 0.3) pbStop();
+  }
+  function pbStop(silent){
+    PB.playing = false;
+    if (PB.timer){ clearInterval(PB.timer); PB.timer = null; }
+    if (mOut){ for (var c = 0; c < 16; c++) mOut.send([0xB0 | c, 123, 0]); }
+    $('pbPos').textContent = '0:00 / ' + fmtT(SMF.dur);
+    if (!silent) mLog('■ Остановлено');
+  }
+  function localNote(n, vel){
+    if (!$('pbLocal').checked) return;
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'triangle';
+      o.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
+      g.gain.setValueAtTime(0, AC.currentTime);
+      g.gain.linearRampToValueAtTime(((vel || 100) / 127) * 0.25, AC.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.9);
+      o.connect(g); g.connect(AC.destination);
+      o.start(); o.stop(AC.currentTime + 1);
+    } catch (err) { /* без локального звука */ }
+  }
+  $('pbFile').addEventListener('change', function(e){
+    var f = e.target.files[0]; if (!f) return;
+    f.arrayBuffer().then(function(buf){
+      try {
+        SMF.parsed = smfParse(buf); SMF.name = f.name;
+        pbPrepare();
+        $('pbInfo').textContent = f.name + ' — ' + Math.round(SMF.dur) + ' сек, ' + PB.items.length + ' событий';
+        mLog('Загружен файл: ' + f.name);
+      } catch (err) { mLog('ОШИБКА: ' + err.message); }
+    });
+  });
+  $('pbPlay').addEventListener('click', pbPlay);
+  $('pbStopBtn').addEventListener('click', function(){ pbStop(); });
+  $('trStart').addEventListener('click', function(){ mSend([0xFA], 'Старт аккомпанемента'); });
+  $('trStop').addEventListener('click', function(){ mSend([0xFC], 'Стоп аккомпанемента'); });
   renderVk(); stRender();
 })();
 /* ===================== /MIDI · USB ===================== */
